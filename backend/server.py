@@ -183,11 +183,75 @@ async def predict_food(file: UploadFile = File(...)):
         
         confidence = min(confidence, 0.95)  # Cap at 95%
         
-        # Log analysis for debugging
-        logger.info(f"Analysis: sat={avg_saturation:.1f}, val={avg_value:.1f}, vdark={very_dark_ratio:.2f}, dark={dark_ratio:.2f}, brown={brown_ratio:.2f}, dull={dull_ratio:.2f}, score={freshness_score:.1f} -> {freshness_class}")
+        # ============================================================
+        # FOOD TYPE DETECTION BASED ON COLOR ANALYSIS
+        # ============================================================
         
-        # Food name (generic since we don't have CNN for food type detection)
-        food_name = "Food Item"
+        # Detect dominant color to identify food type
+        # Calculate dominant hue from saturated pixels only
+        saturated_pixels = h[s > 30]
+        if len(saturated_pixels) > 0:
+            dominant_hue = np.median(saturated_pixels)
+        else:
+            dominant_hue = np.nan
+        
+        # Food classification based on color analysis
+        if np.isnan(dominant_hue) or len(saturated_pixels) < 100:
+            # Very low saturation - might be white/brown food
+            if avg_value > 180:
+                food_name = "Cauliflower/Mushroom"
+            else:
+                food_name = "Potato/Onion"
+        elif 0 <= dominant_hue < 15:
+            # Red-ish hues
+            if avg_saturation > 100:
+                food_name = "Tomato/Red Pepper"
+            else:
+                food_name = "Apple (Red)"
+        elif 15 <= dominant_hue < 35:
+            # Orange-ish hues
+            if avg_value > 150:
+                food_name = "Orange/Carrot"
+            else:
+                food_name = "Sweet Potato"
+        elif 35 <= dominant_hue < 75:
+            # Yellow-green hues
+            if dominant_hue < 50:
+                food_name = "Banana/Lemon"
+            elif avg_saturation > 80:
+                food_name = "Green Pepper/Lime"
+            else:
+                food_name = "Lettuce/Cabbage"
+        elif 75 <= dominant_hue < 150:
+            # Green hues
+            if avg_saturation > 100:
+                food_name = "Cucumber/Green Apple"
+            elif avg_value > 120:
+                food_name = "Broccoli/Spinach"
+            else:
+                food_name = "Avocado/Kale"
+        elif 150 <= dominant_hue < 180:
+            # Blue-green (less common in produce)
+            food_name = "Leafy Green Vegetable"
+        else:
+            # Purple/Magenta (wraps around)
+            if avg_saturation > 70:
+                food_name = "Eggplant/Purple Cabbage"
+            else:
+                food_name = "Beet/Radish"
+        
+        # Add freshness indicator to name for clarity
+        if freshness_class == "Rotten":
+            food_name = f"{food_name} (⚠️ ROTTEN)"
+        elif freshness_class == "Semi-Rotten":
+            food_name = f"{food_name} (⚠️ Going Bad)"
+        
+        # ============================================================
+        # END OF FOOD TYPE DETECTION
+        # ============================================================
+        
+        # Log analysis for debugging
+        logger.info(f"Analysis: sat={avg_saturation:.1f}, val={avg_value:.1f}, vdark={very_dark_ratio:.2f}, dark={dark_ratio:.2f}, brown={brown_ratio:.2f}, dull={dull_ratio:.2f}, score={freshness_score:.1f}, hue={dominant_hue:.1f} -> {food_name} - {freshness_class}")
         
         # Get nutritional data and health information based on freshness
         if freshness_class == "Fresh":
