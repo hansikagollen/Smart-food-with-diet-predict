@@ -41,6 +41,13 @@ class NutritionInfo(BaseModel):
     fat: float
     fiber: float
 
+class HealthWarnings(BaseModel):
+    diabetes_risk: str  # "Low", "Moderate", "High"
+    thyroid_impact: str  # "Beneficial", "Neutral", "Harmful"
+    blood_pressure: str  # "Lowers", "Neutral", "Raises"
+    cholesterol: str  # "Lowers", "Neutral", "Raises"
+    weight_management: str  # "Helps Weight Loss", "Neutral", "Weight Gain"
+
 class PredictionResponse(BaseModel):
     food_name: str
     freshness_class: str  # "Fresh", "Semi-Rotten", "Rotten"
@@ -48,6 +55,8 @@ class PredictionResponse(BaseModel):
     nutrition: NutritionInfo
     bioactive_compounds: list[str]
     health_benefits: str
+    diet_preferences: list[str]  # NEW: Diet tags
+    health_warnings: HealthWarnings  # NEW: Health warnings
     image_base64: str
 
 # Mock food database for demonstration
@@ -180,24 +189,48 @@ async def predict_food(file: UploadFile = File(...)):
         # Food name (generic since we don't have CNN for food type detection)
         food_name = "Food Item"
         
-        # Get nutritional data based on freshness
+        # Get nutritional data and health information based on freshness
         if freshness_class == "Fresh":
             food_data = {
                 "nutrition": {"calories": 52, "carbs": 14, "protein": 0.8, "fat": 0.3, "fiber": 2.5},
                 "bioactive_compounds": ["Vitamins", "Antioxidants", "Phytonutrients", "Minerals"],
-                "health_benefits": "Fresh produce retains maximum nutrients and antioxidants. Supports immune function, digestive health, and overall wellness. Best for optimal health benefits."
+                "health_benefits": "Fresh produce retains maximum nutrients and antioxidants. Supports immune function, digestive health, and overall wellness. Best for optimal health benefits.",
+                "diet_preferences": ["Vegan", "Vegetarian", "Gluten-Free", "Paleo", "Keto-Friendly", "Diabetic-Friendly", "Heart-Healthy"],
+                "health_warnings": {
+                    "diabetes_risk": "Low",
+                    "thyroid_impact": "Beneficial",
+                    "blood_pressure": "Lowers",
+                    "cholesterol": "Lowers",
+                    "weight_management": "Helps Weight Loss"
+                }
             }
         elif freshness_class == "Semi-Rotten":
             food_data = {
                 "nutrition": {"calories": 48, "carbs": 13, "protein": 0.7, "fat": 0.3, "fiber": 2.2},
                 "bioactive_compounds": ["Reduced Vitamins", "Some Antioxidants", "Minerals"],
-                "health_benefits": "Semi-rotten produce has reduced nutritional value. Some vitamins may be degraded. Consume soon and cook thoroughly to ensure safety."
+                "health_benefits": "Semi-rotten produce has reduced nutritional value. Some vitamins may be degraded. Consume soon and cook thoroughly to ensure safety.",
+                "diet_preferences": ["Vegetarian", "May be suitable for some diets after cooking"],
+                "health_warnings": {
+                    "diabetes_risk": "Moderate",
+                    "thyroid_impact": "Neutral",
+                    "blood_pressure": "Neutral",
+                    "cholesterol": "Neutral",
+                    "weight_management": "Neutral"
+                }
             }
         else:  # Rotten
             food_data = {
                 "nutrition": {"calories": 40, "carbs": 11, "protein": 0.5, "fat": 0.2, "fiber": 1.8},
-                "bioactive_compounds": ["Degraded Nutrients", "Possible Toxins"],
-                "health_benefits": "Rotten produce should be discarded. May contain harmful bacteria and toxins. Not safe for consumption. Can cause foodborne illness."
+                "bioactive_compounds": ["Degraded Nutrients", "Possible Toxins", "Harmful Bacteria"],
+                "health_benefits": "⚠️ ROTTEN produce should be discarded immediately. May contain harmful bacteria, mold toxins, and pathogens. Not safe for consumption. Can cause foodborne illness, food poisoning, and serious health issues.",
+                "diet_preferences": ["⚠️ NOT SUITABLE FOR ANY DIET", "DO NOT CONSUME"],
+                "health_warnings": {
+                    "diabetes_risk": "High",
+                    "thyroid_impact": "Harmful",
+                    "blood_pressure": "Raises",
+                    "cholesterol": "Raises",
+                    "weight_management": "Harmful - Risk of Food Poisoning"
+                }
             }
         
         # ============================================================
@@ -211,6 +244,8 @@ async def predict_food(file: UploadFile = File(...)):
             nutrition=NutritionInfo(**food_data["nutrition"]),
             bioactive_compounds=food_data["bioactive_compounds"],
             health_benefits=food_data["health_benefits"],
+            diet_preferences=food_data["diet_preferences"],
+            health_warnings=HealthWarnings(**food_data["health_warnings"]),
             image_base64=image_base64
         )
         

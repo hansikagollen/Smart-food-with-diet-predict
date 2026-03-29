@@ -13,6 +13,14 @@ interface NutritionInfo {
   fiber: number;
 }
 
+interface HealthWarnings {
+  diabetes_risk: string;
+  thyroid_impact: string;
+  blood_pressure: string;
+  cholesterol: string;
+  weight_management: string;
+}
+
 interface PredictionData {
   food_name: string;
   freshness_class: string;
@@ -20,6 +28,8 @@ interface PredictionData {
   nutrition: NutritionInfo;
   bioactive_compounds: string[];
   health_benefits: string;
+  diet_preferences: string[];
+  health_warnings: HealthWarnings;
   image_base64: string;
 }
 
@@ -94,6 +104,30 @@ export default function ResultScreen() {
       default:
         return 'help-circle';
     }
+  };
+
+  const getWarningColor = (risk: string) => {
+    if (risk === 'Low') return '#4ecca3';
+    if (risk === 'Moderate') return '#ffd700';
+    return '#ff6b6b';
+  };
+
+  const getImpactColor = (impact: string) => {
+    if (impact === 'Beneficial') return '#4ecca3';
+    if (impact === 'Neutral') return '#a0a0a0';
+    return '#ff6b6b';
+  };
+
+  const getPressureColor = (pressure: string) => {
+    if (pressure === 'Lowers') return '#4ecca3';
+    if (pressure === 'Neutral') return '#a0a0a0';
+    return '#ff6b6b';
+  };
+
+  const getWeightColor = (weight: string) => {
+    if (weight.includes('Loss')) return '#4ecca3';
+    if (weight === 'Neutral') return '#a0a0a0';
+    return '#ff6b6b';
   };
 
   if (errorMessage) {
@@ -211,6 +245,78 @@ export default function ResultScreen() {
           <View style={styles.benefitsContainer}>
             <Ionicons name="heart" size={20} color="#ff6b6b" style={styles.benefitsIcon} />
             <Text style={styles.benefitsText}>{predictionData.health_benefits}</Text>
+          </View>
+        </View>
+
+        {/* Diet Preferences */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🥗 Diet Preferences</Text>
+          <View style={styles.compoundsContainer}>
+            {predictionData.diet_preferences && predictionData.diet_preferences.map((diet, index) => (
+              <View key={index} style={[styles.compoundTag, styles.dietTag]}>
+                <Text style={styles.dietText}>{diet}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Health Warnings */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>⚕️ Health Impact Analysis</Text>
+          
+          {/* Diabetes Risk */}
+          <View style={styles.healthWarningItem}>
+            <View style={styles.warningHeader}>
+              <Ionicons name="water" size={20} color="#4ecca3" />
+              <Text style={styles.warningTitle}>Diabetes Risk</Text>
+            </View>
+            <Text style={[styles.warningValue, { color: getWarningColor(predictionData.health_warnings.diabetes_risk) }]}>
+              {predictionData.health_warnings.diabetes_risk}
+            </Text>
+          </View>
+
+          {/* Thyroid Impact */}
+          <View style={styles.healthWarningItem}>
+            <View style={styles.warningHeader}>
+              <Ionicons name="pulse" size={20} color="#ffd700" />
+              <Text style={styles.warningTitle}>Thyroid Impact</Text>
+            </View>
+            <Text style={[styles.warningValue, { color: getImpactColor(predictionData.health_warnings.thyroid_impact) }]}>
+              {predictionData.health_warnings.thyroid_impact}
+            </Text>
+          </View>
+
+          {/* Blood Pressure */}
+          <View style={styles.healthWarningItem}>
+            <View style={styles.warningHeader}>
+              <Ionicons name="heart-circle" size={20} color="#ff6b6b" />
+              <Text style={styles.warningTitle}>Blood Pressure</Text>
+            </View>
+            <Text style={[styles.warningValue, { color: getPressureColor(predictionData.health_warnings.blood_pressure) }]}>
+              {predictionData.health_warnings.blood_pressure}
+            </Text>
+          </View>
+
+          {/* Cholesterol */}
+          <View style={styles.healthWarningItem}>
+            <View style={styles.warningHeader}>
+              <Ionicons name="fitness" size={20} color="#00d4ff" />
+              <Text style={styles.warningTitle}>Cholesterol</Text>
+            </View>
+            <Text style={[styles.warningValue, { color: getPressureColor(predictionData.health_warnings.cholesterol) }]}>
+              {predictionData.health_warnings.cholesterol}
+            </Text>
+          </View>
+
+          {/* Weight Management */}
+          <View style={styles.healthWarningItem}>
+            <View style={styles.warningHeader}>
+              <Ionicons name="body" size={20} color="#7bed9f" />
+              <Text style={styles.warningTitle}>Weight Management</Text>
+            </View>
+            <Text style={[styles.warningValue, { color: getWeightColor(predictionData.health_warnings.weight_management) }]}>
+              {predictionData.health_warnings.weight_management}
+            </Text>
           </View>
         </View>
 
@@ -371,6 +477,40 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#ffffff',
     lineHeight: 22,
+  },
+  dietTag: {
+    backgroundColor: '#0f3460',
+    borderColor: '#ffd700',
+  },
+  dietText: {
+    fontSize: 14,
+    color: '#ffd700',
+    fontWeight: '600',
+  },
+  healthWarningItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#16213e',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  warningHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  warningTitle: {
+    fontSize: 16,
+    color: '#ffffff',
+    marginLeft: 12,
+    fontWeight: '500',
+  },
+  warningValue: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginLeft: 12,
   },
   actionButtons: {
     padding: 24,
