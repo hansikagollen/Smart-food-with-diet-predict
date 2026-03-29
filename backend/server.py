@@ -130,44 +130,43 @@ async def predict_food(file: UploadFile = File(...)):
         std_value = np.std(v)
         
         # Detect brown/dark colors (signs of rotting)
-        # Brown hues in HSV: typically 10-40 range (orange to brown)
-        # Expanded range to catch more brown tones
-        brown_mask = ((h > 5) & (h < 40) & (s > 20) & (v < 200) & (v > 30))
+        # Brown hues in HSV: typically 10-25 range (orange-brown, not yellow or red)
+        # Be more specific to avoid false positives
+        brown_mask = ((h > 10) & (h < 25) & (s > 50) & (v > 40) & (v < 160))
         brown_ratio = np.sum(brown_mask) / brown_mask.size
         
         # Detect very dark areas (significant rotting)
-        very_dark_ratio = np.sum(v < 60) / v.size
+        very_dark_ratio = np.sum(v < 50) / v.size
         
         # Detect moderately dark areas (minor rotting)
-        dark_ratio = np.sum(v < 100) / v.size
+        dark_ratio = np.sum(v < 90) / v.size
         
-        # Detect dull/low saturation areas (loss of freshness)
-        dull_ratio = np.sum(s < 70) / s.size
+        # Detect very dull/low saturation areas (loss of freshness)
+        very_dull_ratio = np.sum(s < 40) / s.size
         
         # Fresh produce characteristics:
-        # - Higher average brightness (value > 130)
-        # - Higher saturation (s > 80 for most fresh produce)
-        # - Lower dark ratio (< 0.3)
-        # - Lower brown ratio (< 0.05)
+        # - Vibrant colors (higher saturation)
+        # - Good brightness
+        # - Minimal dark/brown spots
         
-        # Decision logic with improved thresholds
-        # Rotten: Very dark OR lots of brown OR very low brightness+saturation
-        if very_dark_ratio > 0.4 or brown_ratio > 0.25 or (avg_value < 70 and avg_saturation < 40):
+        # Decision logic - be more conservative, favor Fresh unless clear signs of rotting
+        # ROTTEN: Strong indicators of spoilage
+        if very_dark_ratio > 0.5 or brown_ratio > 0.4 or (avg_value < 60 and avg_saturation < 30) or (brown_ratio > 0.2 and very_dark_ratio > 0.3):
             freshness_class = "Rotten"
-            confidence = 0.75 + (very_dark_ratio * 0.2)
-        # Semi-Rotten: Moderate issues with color/brightness OR some brown spots
-        elif dark_ratio > 0.35 or brown_ratio > 0.05 or dull_ratio > 0.6 or (avg_value < 140 and brown_ratio > 0.02):
+            confidence = 0.75 + (very_dark_ratio * 0.15)
+        # SEMI-ROTTEN: Moderate signs of aging
+        elif dark_ratio > 0.6 or brown_ratio > 0.15 or (brown_ratio > 0.08 and dark_ratio > 0.4) or very_dull_ratio > 0.8:
             freshness_class = "Semi-Rotten"
-            confidence = 0.70 + (brown_ratio * 0.25)
-        # Fresh: Good color and brightness
+            confidence = 0.70 + (brown_ratio * 0.20)
+        # FRESH: Default - assume fresh unless clear signs of spoilage
         else:
             freshness_class = "Fresh"
-            confidence = 0.75 + (avg_saturation / 400) + (avg_value / 1000)
+            confidence = 0.80 + (min(avg_saturation, 200) / 500) + (min(avg_value, 200) / 1000)
         
         confidence = min(confidence, 0.95)  # Cap at 95%
         
         # Log analysis for debugging
-        logger.info(f"Analysis: sat={avg_saturation:.1f}, val={avg_value:.1f}, dark={dark_ratio:.2f}, brown={brown_ratio:.2f}, dull={dull_ratio:.2f} -> {freshness_class}")
+        logger.info(f"Analysis: sat={avg_saturation:.1f}, val={avg_value:.1f}, vdark={very_dark_ratio:.2f}, dark={dark_ratio:.2f}, brown={brown_ratio:.2f}, vdull={very_dull_ratio:.2f} -> {freshness_class}")
         
         # Food name (generic since we don't have CNN for food type detection)
         food_name = "Food Item"
